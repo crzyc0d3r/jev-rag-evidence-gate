@@ -1,4 +1,4 @@
-# jev-rag-evidence-gate
+# RAG evidence gate with Jev
 
 A retrieval-augmented generation (RAG) pipeline with an explicit **evidence gate** between retrieval and generation. Retrieval finds candidates, a typed judge (**Jev**) scores every candidate in one request, application code applies thresholds, and the LLM only sees passages that passed. If the retained passages cannot answer the question, the pipeline returns a controlled "not in the documents" response instead of generating.
 
@@ -29,22 +29,7 @@ The split of responsibilities:
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Q[/user query/] --> B[BM25<br/>keyword search]
-    Q --> D[Dense search<br/>vector similarity]
-    C[(data/corpus.jsonl)] --> B & D
-    B --> R[Reciprocal rank fusion<br/>top-k candidates]
-    D --> R
-    R --> J{{Jev: ONE request<br/>rel_Cn + inj_Cn for every candidate}}
-    J --> P[policy.filter_passages<br/>thresholds in code, rerank, cap]
-    P -- kept passages --> A{{Jev: answerable?}}
-    P -- nothing kept --> N[Not in the documents]
-    A -- p >= threshold --> G[Generator<br/>LLM or extractive]
-    A -- p < threshold --> N
-    G --> O[/answer with citations/]
-    P -. dropped .-> X[irrelevant / injection<br/>never reach the LLM]
-```
+![RAG evidence gate with Jev · Architecture and data flow](docs/architecture.svg)
 
 ## Code map
 
@@ -93,7 +78,7 @@ Requires Python 3.10+. The pipeline has no third-party dependencies.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e '.[dev]'
+python -m pip install -e '.[dev]'
 
 # 1. Offline: lexical stand-in judge + extractive answers (no keys, no network)
 python -m rag_gate.pipeline "How long can I restore a deleted object?"
