@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="924" height="1093" viewBox="0 0 924 1093" role="img" aria-labelledby="title description">
+  <title id="title">RAG evidence gate with Jev · Architecture and data flow</title>
+  <desc id="description">user query → BM25 keyword search. user query → Dense search vector similarity. data/corpus.jsonl → BM25 keyword search. data/corpus.jsonl → Dense search vector similarity. BM25 keyword search → Reciprocal rank fusion top-k candidates. Dense search vector similarity → Reciprocal rank fusion top-k candidates. Reciprocal rank fusion top-k candidates → Jev: ONE request rel_Cn + inj_Cn for every candidate. Jev: ONE request rel_Cn + inj_Cn for every candidate → policy.filter_passages thresholds in code, rerank, cap. policy.filter_passages thresholds in code, rerank, cap → Jev: answerable? (kept passages). policy.filter_passages thresholds in code, rerank, cap → Not in the documents (nothing kept). Jev: answerable? → Generator LLM or extractive (p &gt;= threshold). Jev: answerable? → Not in the documents (p &lt; threshold). Generator LLM or extractive → answer with citations. policy.filter_passages thresholds in code, rerank, cap → irrelevant / injection never reach the LLM (dropped).</desc>
+  <style>
+    svg{--bg:#f8fafc;--outline:#c8d7e6;--surface:#fff;--ink:#102947;--soft:#38516c;--border:#a4b9cf;--inverted:#fff;--slate:#526e8a;--cluster:#eef3f9;--tile:#fff}
+    .blue{color:#255cbd}.green{color:#007569}.violet{color:#6747b3}.amber{color:#aa4d11}.red{color:#af3947}.ink{color:var(--ink)}.gray{color:var(--slate)}
+    .page{fill:var(--bg);stroke:var(--outline);stroke-width:1.8}.panel{fill:var(--cluster);stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
+    .node{fill:var(--surface);stroke:currentColor;stroke-opacity:.62;stroke-width:1.8}
+    text{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;text-anchor:middle;font-size:18px;font-weight:600;fill:var(--ink)}
+    .sub{font-size:17px;font-weight:400;fill:var(--soft)}.head{font-size:17px;fill:var(--soft)}.badge{font-size:16px;fill:currentColor}
+    .edge,.glyph{stroke:currentColor;stroke-width:2.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .dash{stroke-dasharray:7 6}.edge-bg{stroke:var(--bg);stroke-width:6;fill:none}.arrow{fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
+    .well{fill:currentColor;fill-opacity:.10}.pill{fill:var(--tile);stroke:currentColor;stroke-opacity:.36;stroke-width:1.2}
+    .ink .node{fill:var(--ink);stroke:var(--ink)}.ink text{fill:var(--inverted)}.ink use{color:var(--inverted)}.ink .well{fill:var(--inverted);fill-opacity:.15}
+    @media(prefers-color-scheme:dark){
+      svg{--bg:#0e1928;--outline:#344862;--surface:#1a2b41;--ink:#e2efff;--soft:#c4d4e9;--border:#526b88;--inverted:#10213a;--slate:#a3bad2;--cluster:#132235;--tile:#14243a}
+      .blue{color:#94baff}.green{color:#64dfc6}.violet{color:#c4adff}.amber{color:#ffbc7f}.red{color:#ff9eac}
+    }
+  </style>
+  <defs>
+    <g id="i-check" class="glyph"><circle cx="24" cy="24" r="20"/><path d="m14 24 7 7 14-15"/></g>
+    <g id="i-chip" class="glyph"><rect x="9" y="9" width="30" height="30" rx="5"/><path d="M17 17h14v14H17ZM17 3v6m14-6v6m-14 30v6m14-6v6M3 17h6m-6 14h6m30-14h6m-6 14h6"/></g>
+    <g id="i-db" class="glyph"><ellipse cx="24" cy="10" rx="17" ry="6"/><path d="M7 10v28c0 8 34 8 34 0V10M7 24c0 8 34 8 34 0"/></g>
+    <g id="i-file" class="glyph"><path d="M4 10h16l5 6h19v25H4ZM4 22h40M12 31h13"/></g>
+    <g id="i-rank" class="glyph"><path d="M6 9h36M6 24h26M6 39h15" stroke-width="6"/></g>
+    <g id="i-search" class="glyph"><circle cx="20" cy="20" r="15"/><path d="M31 31l13 13M13 21l4 4 10-11"/></g>
+    <g id="i-shield" class="glyph"><path d="M24 3 6 10v10q0 15 18 25 18-10 18-25V10zM15 23l6 6 12-13"/></g>
+    <g id="i-split" class="glyph"><path d="M5 24h9q9 0 11-8t11-7h7l-6-6m6 6-6 6M14 24q9 0 11 8t11 7h7l-6-6m6 6-6 6"/></g>
+  </defs>
+  <rect x="1" y="1" width="922" height="1091" rx="22" class="page"/>
+  <g transform="translate(26 26)">
+    <g class="gray"><path d="M352.09,68.21 C351.06,78.26 349.9,89.55 348.78,100.5" class="edge-bg"/><path d="M352.09,68.21 C351.06,78.26 349.9,89.55 348.78,100.5" class="edge"/><polygon class="arrow" points="352.38,100.78 347.74,110.66 345.2,100.05"/></g>
+    <g class="gray"><path d="M420.53,68.36 C444.74,80.78 472.58,95.07 498.32,108.28" class="edge-bg"/><path d="M420.53,68.36 C444.74,80.78 472.58,95.07 498.32,108.28" class="edge"/><polygon class="arrow" points="499.75,104.96 507.27,112.87 496.46,111.38"/></g>
+    <g class="gray"><path d="M513.62,68.36 C488.23,80.84 459.02,95.2 432.04,108.46" class="edge-bg"/><path d="M513.62,68.36 C488.23,80.84 459.02,95.2 432.04,108.46" class="edge"/><polygon class="arrow" points="433.79,111.62 422.95,112.93 430.61,105.15"/></g>
+    <g class="gray"><path d="M582.07,68.21 C582.24,78.26 582.43,89.55 582.62,100.5" class="edge-bg"/><path d="M582.07,68.21 C582.24,78.26 582.43,89.55 582.62,100.5" class="edge"/><polygon class="arrow" points="586.22,100.28 582.79,110.64 579.01,100.4"/></g>
+    <g class="gray"><path d="M380.17,191.28 C391.48,202.79 404.09,215.61 415.97,227.69" class="edge-bg"/><path d="M380.17,191.28 C391.48,202.79 404.09,215.61 415.97,227.69" class="edge"/><polygon class="arrow" points="418.33,224.94 422.98,234.81 413.19,230"/></g>
+    <g class="gray"><path d="M546.21,191.28 C534.71,202.79 521.89,215.61 509.81,227.69" class="edge-bg"/><path d="M546.21,191.28 C534.71,202.79 521.89,215.61 509.81,227.69" class="edge"/><polygon class="arrow" points="512.49,230.1 502.66,234.84 507.39,225"/></g>
+    <g class="gray"><path d="M462.5,314.26 C462.5,324.38 462.5,335.62 462.5,346.73" class="edge-bg"/><path d="M462.5,314.26 C462.5,324.38 462.5,335.62 462.5,346.73" class="edge"/><polygon class="arrow" points="466.1,346.4 462.5,356.7 458.89,346.4"/></g>
+    <g class="gray"><path d="M462.5,460.25 C462.5,470.69 462.5,481.86 462.5,492.74" class="edge-bg"/><path d="M462.5,460.25 C462.5,470.69 462.5,481.86 462.5,492.74" class="edge"/><polygon class="arrow" points="466.1,492.56 462.5,502.86 458.89,492.56"/></g>
+    <g class="gray"><path d="M332.54,599.96 C321.3,608.04 311.27,617.63 303.5,629 293.51,643.61 290.81,662.51 291.12,679.8" class="edge-bg"/><path d="M332.54,599.96 C321.3,608.04 311.27,617.63 303.5,629 293.51,643.61 290.81,662.51 291.12,679.8" class="edge"/><polygon class="arrow" points="294.71,679.39 291.75,689.89 287.51,679.84"/></g>
+    <g class="gray"><path d="M461.15,606.37 C459.22,660.51 454.69,750.3 444.5,827 443.94,831.23 443.26,835.62 442.51,840" class="edge-bg"/><path d="M461.15,606.37 C459.22,660.51 454.69,750.3 444.5,827 443.94,831.23 443.26,835.62 442.51,840" class="edge"/><polygon class="arrow" points="446.09,840.47 440.66,849.94 439,839.15"/></g>
+    <g class="gray"><path d="M188.23,753.45 C170.29,761.98 153.63,773.49 141.5,789 131.29,802.05 127.08,819.22 125.79,835.54" class="edge-bg"/><path d="M188.23,753.45 C170.29,761.98 153.63,773.49 141.5,789 131.29,802.05 127.08,819.22 125.79,835.54" class="edge"/><polygon class="arrow" points="129.4,835.43 125.47,845.6 122.2,835.19"/></g>
+    <g class="gray"><path d="M293.75,762.21 C292.61,782.62 294.53,808.34 307.5,827 312.21,833.77 317.9,839.81 324.22,845.18" class="edge-bg"/><path d="M293.75,762.21 C292.61,782.62 294.53,808.34 307.5,827 312.21,833.77 317.9,839.81 324.22,845.18" class="edge"/><polygon class="arrow" points="326.2,842.16 332.25,851.25 321.86,847.92"/></g>
+    <g class="gray"><path d="M129.5,926.34 C129.5,936.55 129.5,947.75 129.5,958.44" class="edge-bg"/><path d="M129.5,926.34 C129.5,936.55 129.5,947.75 129.5,958.44" class="edge"/><polygon class="arrow" points="133.1,958.34 129.5,968.64 125.89,958.34"/></g>
+    <g class="violet"><path d="M543.97,606.3 C583.99,630.26 631.87,658.94 670.92,682.33" class="edge-bg"/><path d="M543.97,606.3 C583.99,630.26 631.87,658.94 670.92,682.33" class="edge dash"/><polygon class="arrow" points="672.64,679.16 679.62,687.54 668.93,685.34"/></g>
+    <g class="ink"><rect class="node" x="271.5" y="0" width="168" height="68" rx="14"/><circle class="well" cx="302.5" cy="34" r="20"/><use xlink:href="#i-search" transform="translate(289.3,20.8) scale(.55)"/><text x="376.5" y="40" class="main">user query</text></g>
+    <g class="blue"><rect class="node" x="237.5" y="114.99" width="212" height="76" rx="14"/><circle class="well" cx="268.5" cy="152.99" r="20"/><use xlink:href="#i-search" transform="translate(255.3,139.79) scale(.55)"/><text x="364.5" y="147.49" class="main">BM25</text><text x="364.5" y="170.49" class="sub">keyword search</text></g>
+    <g class="blue"><rect class="node" x="476" y="114.99" width="215" height="76" rx="14"/><circle class="well" cx="507" cy="152.99" r="20"/><use xlink:href="#i-search" transform="translate(493.8,139.79) scale(.55)"/><text x="604.5" y="147.49" class="main">Dense search</text><text x="604.5" y="170.49" class="sub">vector similarity</text></g>
+    <g class="ink"><rect class="node" x="468" y="0" width="227" height="68" rx="14"/><circle class="well" cx="499" cy="34" r="20"/><use xlink:href="#i-db" transform="translate(485.8,20.8) scale(.55)"/><text x="602.5" y="40" class="main">data/corpus.jsonl</text></g>
+    <g class="green"><rect class="node" x="328" y="238" width="269" height="76" rx="14"/><circle class="well" cx="359" cy="276" r="20"/><use xlink:href="#i-rank" transform="translate(345.8,262.8) scale(.55)"/><text x="483.5" y="270.5" class="main">Reciprocal rank fusion</text><text x="483.5" y="293.5" class="sub">top-k candidates</text></g>
+    <g class="amber"><rect class="node" x="344.5" y="361" width="236" height="99" rx="14"/><circle class="well" cx="375.5" cy="410.5" r="20"/><use xlink:href="#i-split" transform="translate(362.3,397.3) scale(.55)"/><text x="483.5" y="393.5" class="main">Jev: ONE request</text><text x="483.5" y="416.5" class="sub">rel_Cn + inj_Cn for</text><text x="483.5" y="439.5" class="sub">every candidate</text></g>
+    <g class="violet"><rect class="node" x="333" y="507" width="259" height="99" rx="14"/><circle class="well" cx="364" cy="556.5" r="20"/><use xlink:href="#i-shield" transform="translate(350.8,543.3) scale(.55)"/><text x="483.5" y="539.5" class="main">policy.filter_passages</text><text x="483.5" y="562.5" class="sub">thresholds in code,</text><text x="483.5" y="585.5" class="sub">rerank, cap</text></g>
+    <g class="amber"><rect class="node" x="188.5" y="694" width="220" height="68" rx="14"/><circle class="well" cx="219.5" cy="728" r="20"/><use xlink:href="#i-split" transform="translate(206.3,714.8) scale(.55)"/><text x="319.5" y="734" class="main">Jev: answerable?</text></g>
+    <g class="blue"><rect class="node" x="299.5" y="854" width="266" height="68" rx="14"/><circle class="well" cx="330.5" cy="888" r="20"/><use xlink:href="#i-file" transform="translate(317.3,874.8) scale(.55)"/><text x="453.5" y="894" class="main">Not in the documents</text></g>
+    <g class="violet"><rect class="node" x="16.5" y="850" width="226" height="76" rx="14"/><circle class="well" cx="47.5" cy="888" r="20"/><use xlink:href="#i-chip" transform="translate(34.3,874.8) scale(.55)"/><text x="150.5" y="882.5" class="main">Generator</text><text x="150.5" y="905.5" class="sub">LLM or extractive</text></g>
+    <g class="green"><rect class="node" x="0" y="973" width="259" height="68" rx="14"/><circle class="well" cx="31" cy="1007" r="20"/><use xlink:href="#i-check" transform="translate(17.8,993.8) scale(.55)"/><text x="150.5" y="1013" class="main">answer with citations</text></g>
+    <g class="violet"><rect class="node" x="619.5" y="690" width="252" height="76" rx="14"/><circle class="well" cx="650.5" cy="728" r="20"/><use xlink:href="#i-chip" transform="translate(637.3,714.8) scale(.55)"/><text x="766.5" y="722.5" class="main">irrelevant / injection</text><text x="766.5" y="745.5" class="sub">never reach the LLM</text></g>
+    <g class="gray"><rect class="pill" x="307.5" y="633" width="131" height="30" rx="10"/><text x="373" y="653.6" class="badge">kept passages</text></g>
+    <g class="gray"><rect class="pill" x="460.96" y="713" width="122" height="30" rx="10"/><text x="521.96" y="733.6" class="badge">nothing kept</text></g>
+    <g class="gray"><rect class="pill" x="145.5" y="793" width="139" height="30" rx="10"/><text x="215" y="813.6" class="badge">p &gt;= threshold</text></g>
+    <g class="gray"><rect class="pill" x="311.5" y="793" width="127" height="30" rx="10"/><text x="375" y="813.6" class="badge">p &lt; threshold</text></g>
+    <g class="violet"><rect class="pill" x="641.67" y="633" width="89" height="30" rx="10"/><text x="686.17" y="653.6" class="badge">dropped</text></g>
+  </g>
+</svg>
